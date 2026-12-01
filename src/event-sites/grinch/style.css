@@ -226,6 +226,15 @@
   letter-spacing: 0.02em;
 }
 
+.gr-ticket__soldout {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gr-mute);
+  white-space: nowrap;
+}
+
 .gr-ticket__tag {
   font-size: 12px;
   font-weight: 600;

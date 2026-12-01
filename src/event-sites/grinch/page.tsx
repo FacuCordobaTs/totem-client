@@ -150,7 +150,7 @@ export default function GrinchPage() {
                   {data.ticketTypes.map((t, i) => {
                     const count = ticketQtys[t.id] ?? 0
                     const disabled = !t.availableForPurchase || !ticketsWindow.open
-                    const soldOut = t.remaining != null && t.remaining <= 0
+                    const soldOut = disabled || (t.remaining != null && t.remaining <= 0)
                     const fewLeft = !soldOut && t.remaining != null && t.remaining <= 20
                     const offer = ticketOffer(t)
                     const promo = offer.kind === "bundle" ? `${offer.buy}x${offer.pay}` : null
@@ -167,9 +167,12 @@ export default function GrinchPage() {
                           <span className="gr-ticket__meta">
                             <span className="gr-tabular">{formatMenuPrice(t.price)}</span>
                             {promo ? <span className="gr-ticket__tag">{promo}</span> : null}
-                            {soldOut ? <span className="gr-ticket__tag">agotada</span> : fewLeft ? <span className="gr-ticket__tag">últimas</span> : null}
+                            {soldOut ? null : fewLeft ? <span className="gr-ticket__tag">últimas</span> : null}
                           </span>
                         </div>
+                        {soldOut && count === 0 ? (
+                          <span className="gr-ticket__soldout">Agotada</span>
+                        ) : (
                         <div className="gr-stepper" role="group" aria-label={`Cantidad de ${t.name}`}>
                           <AnimatePresence initial={false}>
                             {count > 0 ? (
@@ -196,6 +199,7 @@ export default function GrinchPage() {
                             +
                           </button>
                         </div>
+                        )}
                         <VolumeDiscountBar pricing={t} count={count} />
                       </motion.li>
                     )
