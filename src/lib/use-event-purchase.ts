@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useParams, useSearchParams } from "react-router"
+import { useNavigate, useParams, useSearchParams } from "react-router"
 import { ApiError, publicApiFetch } from "@/lib/api"
 import type {
   PublicDrinkProductItem,
@@ -13,7 +13,6 @@ import {
   type CartDrinkLine,
   type CartTicketLine,
 } from "@/stores/cart-store"
-import { useBuyerStore } from "@/stores/buyer-store"
 import { ticketQuantityStep } from "@/lib/ticket-pricing"
 
 /**
@@ -93,7 +92,7 @@ export function useEventPurchase(eventSlug?: string) {
   const slug = eventSlug ?? routeSlug
   const [searchParams] = useSearchParams()
   const setCart = useCartStore((s) => s.setCart)
-  const requestIdentity = useBuyerStore((s) => s.requestIdentity)
+  const navigate = useNavigate()
   // `promotor` viaja en el enlace que comparte cada promotor. También soportamos
   // `promoter` para no romper links que se hayan armado antes del nombre en español.
   const promoterId = searchParams.get("promotor") ?? searchParams.get("promoter") ?? undefined
@@ -270,9 +269,8 @@ export function useEventPurchase(eventSlug?: string) {
     if (!cartPreview || !canContinue) return
     setCart(cartPreview)
     const promoterQuery = promoterId ? `?promotor=${encodeURIComponent(promoterId)}` : ""
-    // Compra sin cuenta: el drawer global pide nombre y DNI (o los confirma si ya compró antes)
-    // y recién ahí navega al checkout.
-    requestIdentity(`/checkout/${data!.event.id}${promoterQuery}`)
+    // Compra sin cuenta: el checkout pide nombre, DNI y email (obligatorio: ahí llegan las entradas).
+    navigate(`/checkout/${data!.event.id}${promoterQuery}`)
   }
 
   const anyTicketPurchasable =

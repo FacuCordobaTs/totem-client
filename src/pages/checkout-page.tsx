@@ -30,7 +30,7 @@ import {
   useCartStore,
   type CartSnapshot,
 } from "@/stores/cart-store"
-import { isValidBuyerIdentity, useBuyerStore } from "@/stores/buyer-store"
+import { BUYER_EMAIL_REGEX, useBuyerStore } from "@/stores/buyer-store"
 import { formatMoneyArsExact } from "@/lib/format"
 import Decimal from "decimal.js"
 
@@ -83,16 +83,16 @@ export function CheckoutPage() {
   const clearCart = useCartStore((s) => s.clearCart)
   const storedName = useBuyerStore((s) => s.name)
   const storedDni = useBuyerStore((s) => s.dni)
+  const storedEmail = useBuyerStore((s) => s.email)
   const setIdentity = useBuyerStore((s) => s.setIdentity)
+  const setStoredEmail = useBuyerStore((s) => s.setEmail)
 
-  // El drawer de la tienda ya pidió nombre y DNI: con identidad completa se arranca directo en el
-  // método de pago. Si alguien entra al checkout con un carrito viejo, el paso "Datos" los pide.
-  const [step, setStep] = useState<Step>(() =>
-    isValidBuyerIdentity(storedName, storedDni) ? "method" : "contact"
-  )
+  // El checkout siempre arranca en "Datos": nombre, DNI y email (precargados si ya compró antes).
+  const [step, setStep] = useState<Step>("contact")
   const [method, setMethod] = useState<Method>("TRANSFER")
   const [name, setName] = useState(storedName)
   const [dni, setDni] = useState(storedDni)
+  const [email, setEmail] = useState(storedEmail)
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [result, setResult] = useState<GuestCheckoutResponse | null>(null)
@@ -155,7 +155,8 @@ export function CheckoutPage() {
 
   // La identidad del comprador en la puerta es el DNI; el nombre lo acompaña.
   const dniValid = /^\d{6,9}$/.test(dni.trim())
-  const contactValid = name.trim().length >= 2 && dniValid
+  const emailValid = BUYER_EMAIL_REGEX.test(email.trim())
+  const contactValid = name.trim().length >= 2 && dniValid && emailValid
 
   const goToEventPage = () => {
     // Volver desde el checkout restaura la parte de consumos del evento (salvo que el link de
@@ -176,6 +177,7 @@ export function CheckoutPage() {
   const goToMethod = () => {
     if (!contactValid) return
     setIdentity({ name, dni })
+    setStoredEmail(email)
     setErr(null)
     setStep("method")
   }
@@ -233,9 +235,8 @@ export function CheckoutPage() {
           contact: {
             name: name.trim(),
             dni: dni.trim(),
-            // Sin cuenta no se pide email ni teléfono: el comprobante queda en pantalla y el
-            // cliente puede volver a entrar con su DNI desde el link de acceso.
-            email: "",
+            // Obligatorio: el comprobante y las entradas llegan a este email.
+            email: email.trim().toLowerCase(),
             phone: "",
           },
           transportLines: (snapshot.transportLines ?? []).map((l) => ({ transportId: l.transportId, quantity: l.quantity })),
@@ -344,8 +345,10 @@ export function CheckoutPage() {
               <ContactStep
                 name={name}
                 dni={dni}
+                email={email}
                 setName={setName}
                 setDni={setDni}
+                setEmail={setEmail}
                 canContinue={contactValid}
                 onContinue={goToMethod}
               />
@@ -479,15 +482,19 @@ function ProgressStepper({ step }: { step: Step }) {
 function ContactStep({
   name,
   dni,
+  email,
   setName,
   setDni,
+  setEmail,
   canContinue,
   onContinue,
 }: {
   name: string
   dni: string
+  email: string
   setName: (v: string) => void
   setDni: (v: string) => void
+  setEmail: (v: string) => void
   canContinue: boolean
   onContinue: () => void
 }) {
@@ -498,7 +505,7 @@ function ContactStep({
           Tus datos
         </h1>
         <p className="text-sm leading-relaxed text-white/55">
-          Sólo tu nombre y DNI: con eso te identificamos en el evento.
+          Con tu DNI te identificamos en el evento y al email te mandamos las entradas.
         </p>
       </div>
 
@@ -517,6 +524,15 @@ function ContactStep({
           onChange={(v) => setDni(v.replace(/\D/g, "").slice(0, 9))}
           inputMode="numeric"
           autoComplete="off"
+        />
+        <FloatingField
+          id="co-email"
+          label="Email"
+          type="email"
+          value={email}
+          onChange={(v) => setEmail(v.replace(/\s/g, ""))}
+          inputMode="email"
+          autoComplete="email"
         />
       </div>
 

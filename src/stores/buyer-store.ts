@@ -21,6 +21,9 @@ export type IdentityPayment = {
 type BuyerState = {
   name: string
   dni: string
+  /** Email del comprador: lo pide el checkout y ahí llegan las entradas. */
+  email: string
+  setEmail: (email: string) => void
   /** Drawer global (vive en `AppShell`): lo abre la tienda al continuar. */
   sheetOpen: boolean
   /** Ruta a la que ir cuando el drawer se confirma (el checkout del evento). */
@@ -39,19 +42,23 @@ export const useBuyerStore = create<BuyerState>()(
     (set) => ({
       name: "",
       dni: "",
+      email: "",
       sheetOpen: false,
       pendingPath: null,
       pendingPayment: null,
       setIdentity: ({ name, dni }) => set({ name: name.trim(), dni: dni.trim() }),
+      setEmail: (email) => set({ email: email.trim() }),
       requestIdentity: (pendingPath) => set({ sheetOpen: true, pendingPath, pendingPayment: null }),
       requestPayment: (pendingPayment) => set({ sheetOpen: true, pendingPath: null, pendingPayment }),
       closeSheet: () => set({ sheetOpen: false, pendingPath: null, pendingPayment: null }),
-      clearIdentity: () => set({ name: "", dni: "" }),
+      clearIdentity: () => set({ name: "", dni: "", email: "" }),
     }),
     {
       name: "crow_buyer",
       // El drawer abierto y la ruta pendiente no se restauran: sólo la identidad ya usada.
-      partialize: (state) => ({ name: state.name, dni: state.dni }),
+      partialize: (state) => ({ name: state.name, dni: state.dni, email: state.email }),
     }
   )
 )
+
+export const BUYER_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
